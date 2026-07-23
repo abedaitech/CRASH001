@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes" />
+    <title>CRUSH'N DIE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    
+    <!-- ─── EMBEDDED CSS ─── -->
+    <style>
+        /* ───────────── RESET & BASE ───────────── */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        /* BASE BODY CONFIGURATION */
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #0a0e1a;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+            /* Default fallback background */
+            background-image: url('/background-register.jpg'); 
+        }
+        
+        /* DYNAMIC CLASS-BASED BACKGROUNDS */
+        body.bg-register { background-image: url('/background-register.jpg'); }
+        body.bg-game { background-image: url('/background-game.jpg'); }
+
+        .large-timer { position: fixed; top: 20px; left: 20px; font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: clamp(48px, 8vw, 120px); color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9); z-index: 9999; line-height: 1; pointer-events: none; }
+        .large-timer.hidden { display: none !important; }
+
+        .winner-popup { position: fixed; top: clamp(10px, 3vh, 30px); left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.85); padding: 20px 40px; border-radius: 24px; border: 2px solid rgba(255, 255, 255, 0.15); z-index: 10000; text-align: center; box-shadow: 0 0 80px rgba(0, 0, 0, 0.8); pointer-events: none; }
+        .winner-popup .winner-text { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: clamp(36px, 6vw, 80px); color: #fff; text-shadow: 0 0 30px rgba(255, 215, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.8); line-height: 1.2; }
+        .winner-popup.hidden { display: none !important; }
+
+        #app { position: relative; z-index: 1; width: 98%; max-width: 1400px; margin: 0 auto; transition: opacity 0.3s ease; display: flex; flex-direction: column; align-items: center; padding: 10px 0; box-sizing: border-box; }
+
+        #loginScreen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 70dvh; text-align: center; padding: 20px; animation: fadeUp 0.6s ease; }
+        #loginScreen.hidden { display: none; }
+        @keyframes fadeUp { 0% { opacity: 0; transform: translateY(30px); } 100% { opacity: 1; transform: translateY(0); } }
+
+        .login-card { background: rgba(12, 17, 33, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 48px; padding: 48px 40px 44px; width: 100%; max-width: 420px; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8); position: relative; overflow: hidden; }
+        .login-card h1 { font-size: clamp(1.8rem, 5vw, 2.2rem); font-weight: 700; letter-spacing: 2px; background: linear-gradient(135deg, #4fc3f7, #2979ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 6px; }
+        .login-card label { display: block; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; color: rgba(255, 255, 255, 0.5); margin-bottom: 6px; text-align: left; }
+        .login-card input, .login-card select { width: 100%; padding: 14px 18px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; color: #fff; font-size: 1.1rem; font-weight: 500; letter-spacing: 1px; text-align: left; outline: none; transition: border 0.25s, box-shadow 0.25s; margin-bottom: 14px; font-family: 'Rajdhani', sans-serif; }
+        .login-card input:focus, .login-card select:focus { border-color: rgba(79, 195, 247, 0.5); box-shadow: 0 0 30px rgba(79, 195, 247, 0.08); }
+        .login-error { color: #ff6b6b; font-size: 0.85rem; margin-top: 16px; min-height: 24px; font-weight: 500; transition: opacity 0.25s; }
+        .login-error.hidden { opacity: 0; }
+        .login-card .btn-login { width: 100%; padding: 16px; border: none; border-radius: 16px; font-size: 1.1rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; background: linear-gradient(135deg, #0B6EFF, #39A0FF); color: #fff; cursor: pointer; transition: transform 0.15s, box-shadow 0.25s; box-shadow: 0 8px 24px rgba(11, 110, 255, 0.3); font-family: 'Rajdhani', sans-serif; }
+        .login-card .btn-login:active { transform: scale(0.97); }
+        .login-stage { display: block; }
+        .login-stage.hidden { display: none !important; }
+
+        #scoreboard { display: none; animation: fadeUp 0.5s ease; width: 100%; }
+        #scoreboard.visible { display: block; }
+
+        .sb-container { width: 100%; background: transparent; backdrop-filter: none; padding: 10px 5px 20px; box-sizing: border-box; position: relative; }
+
+        .sb-title-container { display: block; width: fit-content; margin: 0 auto 20px auto; border-radius: 999px; background: linear-gradient(180deg, #F7F7F7, #D7D7D7); padding: clamp(6px, 1vh, 14px) clamp(20px, 6vw, 45px); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.15); position: relative; overflow: hidden; text-align: center; }
+        .sb-title-text { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: clamp(1.2rem, 4vw, 2.4rem); color: #000; letter-spacing: 4px; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2); position: relative; z-index: 1; line-height: 1.2; }
+
+        .best-score-badge { position: fixed; top: 20px; right: 20px; display: flex; flex-direction: column; align-items: center; z-index: 9999; gap: 2px; text-align: center; }
+        .badge-heading { font-family: 'Rajdhani', sans-serif; font-size: clamp(14px, 1.5vw, 18px); font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.9); }
+        .badge-name { font-family: 'Orbitron', sans-serif; font-size: clamp(24px, 3vw, 34px); font-weight: 700; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.9); line-height: 1.2; text-transform: uppercase; }
+        .badge-touches { font-family: 'Orbitron', sans-serif; font-size: clamp(16px, 2vw, 20px); font-weight: 700; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.9); }
+
+        .sb-header { display: flex; width: 100%; border-radius: 12px; overflow: hidden; height: clamp(50px, 6.5vh, 70px); margin-bottom: clamp(8px, 1.5vh, 20px); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.15); position: relative; }
+        .hdr-section { display: flex; align-items: center; justify-content: center; flex: 1; padding: 0 10px; position: relative; font-weight: 700; }
+        .hdr-blue { background: linear-gradient(135deg, #0B6EFF, #39A0FF); color: #fff; flex: 1; flex-direction: column; }
+        .hdr-silver { background: linear-gradient(180deg, #F7F7F7, #D7D7D7); color: #000; flex: 1.5; flex-direction: column; padding: 5px 15px; text-align: center; }
+        .hdr-red { background: linear-gradient(135deg, #D62828, #FF4B4B); color: #fff; flex: 1; flex-direction: column; }
+        .team-name-wrapper { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
+        .team-name { font-size: clamp(0.9rem, 2.5vw, 1.4rem); font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-family: 'Rajdhani', sans-serif; }
+        .game-status { font-size: clamp(1.2rem, 2vw, 1.8rem); font-weight: 700; color: #000; font-family: 'Orbitron', sans-serif; }
+
+        .stats-grid { display: flex; flex-direction: column; gap: clamp(16px, 3vh, 30px); margin: 0 0 20px; }
+        .stat-row { display: flex; width: 100%; border-radius: 12px; overflow: hidden; height: clamp(50px, 7vh, 70px); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.15); position: relative; }
+        .stat-col { display: flex; align-items: center; justify-content: center; padding: 0 5px; position: relative; height: 100%; }
+        .stat-left { flex: 1; background: linear-gradient(135deg, #0B6EFF, #39A0FF); color: #fff; font-size: clamp(1rem, 2.5vw, 1.6rem); font-family: 'Orbitron', sans-serif; font-weight: 700; }
+        .stat-label { flex: 2; background: linear-gradient(180deg, #F7F7F7, #D7D7D7); color: #000; font-size: clamp(0.5rem, 1.2vw, 1rem); letter-spacing: 2px; text-transform: uppercase; font-family: 'Rajdhani', sans-serif; font-weight: 700; text-align: center; }
+        .stat-right { flex: 1; background: linear-gradient(135deg, #D62828, #FF4B4B); color: #fff; font-size: clamp(1rem, 2.5vw, 1.6rem); font-family: 'Orbitron', sans-serif; font-weight: 700; }
+        .stat-left.warning, .stat-right.warning { animation: blinkWarning 0.6s ease-in-out infinite alternate; }
+        @keyframes blinkWarning { 0% { opacity: 1; } 100% { opacity: 0.3; } }
+
+        .controls { display: flex; justify-content: center; gap: 16px; margin-top: 10px; position: relative; z-index: 1; flex-wrap: wrap; }
+        .controls .btn { padding: 12px 32px; border: none; border-radius: 40px; font-size: 0.9rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; cursor: pointer; transition: transform 0.15s, box-shadow 0.25s, opacity 0.3s; min-width: 120px; font-family: 'Rajdhani', sans-serif; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .btn-play { background: linear-gradient(135deg, #0B6EFF, #39A0FF); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+        .btn-play:active { transform: scale(0.95); }
+        .btn-play:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        .btn-play.pulse { animation: pulseBtn 1.8s ease-in-out infinite; }
+        @keyframes pulseBtn { 0%, 100% { box-shadow: 0 4px 10px rgba(11, 110, 255, 0.3); } 50% { box-shadow: 0 4px 25px rgba(11, 110, 255, 0.6); } }
+        .btn-reset { background: linear-gradient(135deg, #D62828, #FF4B4B); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+        .btn-reset:active { transform: scale(0.95); }
+        .btn-reset:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        .btn-reset.hidden { display: none; }
+        .btn-sounds { background: linear-gradient(135deg, #0B6EFF, #39A0FF); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+        /* NEW FOUL BUTTON STYLES */
+        .btn-foul { background: linear-gradient(135deg, #ffbb00, #ff8800); color: #000; border: 1px solid rgba(255,255,255,0.3); }
+        .btn-foul:active { transform: scale(0.95); }
+
+        .conn-status { position: fixed; bottom: 18px; right: 24px; background: transparent; backdrop-filter: none; padding: 8px 12px; border-radius: 30px; border: 1px solid rgba(255, 255, 255, 0.1); z-index: 100; display: flex; align-items: center; justify-content: center; }
+        #wifiIcon { width: clamp(30px, 4vw, 60px); height: auto; display: block; filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.8)); }
+
+        .touch-flash { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; background: radial-gradient(circle at center, rgba(255, 215, 0, 0.1), transparent 70%); opacity: 0; transition: opacity 0.05s; }
+        .touch-flash.active { opacity: 1; transition: opacity 0s; }
+
+        /* MODALS */
+        .sounds-modal-overlay, .foul-modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; z-index: 10001; backdrop-filter: blur(4px); }
+        .sounds-modal-overlay.hidden, .foul-modal-overlay.hidden { display: none !important; }
+        .sounds-modal-box, .foul-modal-box { background: rgba(12, 17, 33, 0.95); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 24px; padding: 32px 36px; max-width: 420px; width: 90%; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8); position: relative; }
+        .sounds-modal-title { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: clamp(1.1rem, 3vw, 1.5rem); color: #fff; text-align: center; margin-bottom: 24px; letter-spacing: 2px; }
+        .sounds-modal-option { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; margin-bottom: 12px; transition: border-color 0.25s; }
+        .sounds-modal-option:hover { border-color: rgba(79, 195, 247, 0.3); }
+        .sounds-modal-option-label { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: clamp(0.9rem, 2vw, 1.1rem); color: #fff; letter-spacing: 1px; }
+        .sounds-modal-toggle-btn { padding: 8px 20px; border: none; border-radius: 30px; font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; transition: transform 0.15s, box-shadow 0.25s; min-width: 90px; }
+        .sounds-modal-toggle-btn:active { transform: scale(0.95); }
+        .sounds-modal-toggle-btn.muted { background: linear-gradient(135deg, #D62828, #FF4B4B); color: #fff; }
+        .sounds-modal-toggle-btn.unmuted { background: linear-gradient(135deg, #0B6EFF, #39A0FF); color: #fff; }
+        .sounds-modal-close-btn { display: block; margin: 16px auto 0; padding: 10px 32px; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 30px; background: transparent; color: rgba(255, 255, 255, 0.6); font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 2px; cursor: pointer; transition: background 0.25s, color 0.25s; }
+        .sounds-modal-close-btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
+        /* FOUL MODAL SPECIFICS */
+        .foul-modal-option { display: flex; align-items: center; justify-content: center; padding: 16px 18px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; margin-bottom: 12px; transition: all 0.2s ease; cursor: pointer; font-weight: 700; font-size: clamp(0.9rem, 2vw, 1.1rem); color: #fff; }
+        .foul-modal-option:hover { border-color: rgba(79, 195, 247, 0.3); }
+        .foul-modal-option.selected-p1 { border: 2px solid #0B6EFF; background: rgba(11, 110, 255, 0.2); }
+        .foul-modal-option.selected-p2 { border: 2px solid #D62828; background: rgba(214, 40, 40, 0.2); }
+        .btn-record-foul { width: 100%; margin-top: 15px; margin-bottom: 10px; border: none; border-radius: 16px; padding: 14px; font-size: 1.1rem; font-weight: 700; text-transform: uppercase; background: linear-gradient(135deg, #0B6EFF, #39A0FF); color: #fff; cursor: pointer; transition: transform 0.15s, box-shadow 0.25s; box-shadow: 0 8px 24px rgba(11, 110, 255, 0.3); font-family: 'Rajdhani', sans-serif; }
+        .btn-record-foul:active { transform: scale(0.97); }
+        .btn-record-foul:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        .hidden { display: none !important; }
+
+        @media (max-width: 820px) { body { padding: 12px; } .sb-container { padding: 0 2px 10px; } .controls .btn { padding: 10px 20px; min-width: 100px; font-size: 0.8rem; } .login-card { padding: 32px 24px 28px; } }
+        @media (max-width: 540px) { body { padding: 8px; } .sb-container { padding: 0 0 8px; } .controls { gap: 10px; } .controls .btn { padding: 8px 14px; min-width: 70px; font-size: 0.6rem; border-radius: 30px; } .login-card { padding: 24px 16px 20px; border-radius: 32px; } .login-card input, .login-card select { font-size: 0.95rem; padding: 12px 14px; } .large-timer { font-size: clamp(32px, 6vw, 60px); top: 10px; left: 10px; } .best-score-badge { top: 10px; right: 10px; } .badge-heading { font-size: 12px; } .badge-name { font-size: 20px; } .badge-touches { font-size: 14px; } .winner-popup { top: clamp(10px, 2vh, 20px); padding: 15px 25px; } .winner-popup .winner-text { font-size: clamp(24px, 5vw, 50px); } #wifiIcon { width: clamp(24px, 5vw, 40px); } .conn-status { padding: 4px 8px; bottom: 8px; right: 10px; } .stat-row { height: clamp(40px, 6vh, 50px); } .stats-grid { gap: clamp(10px, 2vh, 16px); } }
+    </style>
+</head>
+<body>
+
+    <div id="largeTimer" class="large-timer hidden">10:00</div>
+    <div id="winnerPopup" class="winner-popup hidden">
+        <div class="winner-text" id="winnerText">DRAW</div>
+    </div>
+    <div id="touchFlash" class="touch-flash"></div>
+    <div class="conn-status" id="connStatus">
+        <img id="wifiIcon" src="/wifi-connected.png" alt="WiFi">
+    </div>
+
+    <div id="app">
+        <div id="loginScreen">
+            <div class="login-card">
+                <h1>CRUSH'N DIE</h1>
+                <div id="loginStage1" class="login-stage">
+                    <form id="loginForm1" autocomplete="off">
+                        <label for="playerNameInput1">Player 1 Name</label>
+                        <input type="text" id="playerNameInput1" placeholder="Enter Player 1 name" maxlength="20" autofocus />
+                        <div id="loginError" class="login-error hidden">Invalid registration!</div>
+                        <button type="submit" class="btn-login" id="loginBtn1">Player 1 Login</button>
+                    </form>
+                </div>
+                <div id="loginStage2" class="login-stage hidden">
+                    <form id="loginForm2" autocomplete="off">
+                        <label for="playerNameInput2">Player 2 Name</label>
+                        <input type="text" id="playerNameInput2" placeholder="Enter Player 2 name" maxlength="20" />
+                        <div id="loginError2" class="login-error hidden">Invalid registration!</div>
+                        <button type="submit" class="btn-login" id="loginBtn2">Player 2 Login</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div id="scoreboard">
+            <div class="sb-container">
+                <div class="sb-title-container">
+                    <div class="sb-title-text">CRUSH'N DIE</div>
+                </div>
+
+                <div class="best-score-badge" id="bestScoreBadge">
+                    <div class="badge-heading">HIGHEST SCORE</div>
+                    <div class="badge-name" id="bestScoreName">—</div>
+                    <div class="badge-touches" id="bestScoreTouches"></div>
+                </div>
+
+                <div class="sb-header">
+                    <div class="hdr-section hdr-blue" id="teamBlockP1">
+                        <div class="team-name-wrapper"><span class="team-name" id="playerNameP1">Player 1</span></div>
+                    </div>
+                    <div class="hdr-section hdr-silver">
+                        <div class="game-status" id="gameStateLabel">READY</div>
+                    </div>
+                    <div class="hdr-section hdr-red" id="teamBlockP2">
+                        <div class="team-name-wrapper"><span class="team-name" id="playerNameP2">Player 2</span></div>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-row">
+                        <div class="stat-col stat-left" id="remainingP1">600</div>
+                        <div class="stat-col stat-label">REMAINING</div>
+                        <div class="stat-col stat-right" id="remainingP2">600</div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-col stat-left" id="goalsP1">0</div>
+                        <div class="stat-col stat-label">GOALS</div>
+                        <div class="stat-col stat-right" id="goalsP2">0</div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-col stat-left" id="foulsP1">0</div>
+                        <div class="stat-col stat-label">FOULS</div>
+                        <div class="stat-col stat-right" id="foulsP2">0</div>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button class="btn btn-play" id="btnPlay">▶ PLAY</button>
+                    <button class="btn btn-reset hidden" id="btnReset">Reset</button>
+                    <button class="btn btn-sounds" id="btnSounds">SOUNDS</button>
+                    <button class="btn btn-foul" id="btnFoul">FOUL</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SOUND MODAL ─── -->
+    <div id="soundsModal" class="sounds-modal-overlay hidden">
+        <div class="sounds-modal-box">
+            <div class="sounds-modal-title">SOUND SETTINGS</div>
+            <div class="sounds-modal-option">
+                <span class="sounds-modal-option-label">Background Music</span>
+                <button class="sounds-modal-toggle-btn muted" id="toggleMusicBtn">MUTE</button>
+            </div>
+            <div class="sounds-modal-option">
+                <span class="sounds-modal-option-label">System Sounds</span>
+                <button class="sounds-modal-toggle-btn muted" id="toggleSfxBtn">MUTE</button>
+            </div>
+            <div class="sounds-modal-option" style="flex-direction: column; align-items: stretch; gap: 10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="sounds-modal-option-label">Volume</span>
+                    <span id="volumeDisplay" style="color:#fff; font-family:Orbitron; font-size:0.9rem;">75%</span>
+                </div>
+                <input type="range" id="volumeSlider" min="0" max="100" value="75" style="width:100%; accent-color:#0B6EFF; cursor:pointer; height:4px; background: rgba(255,255,255,0.2); border-radius:2px;">
+            </div>
+            <button class="sounds-modal-close-btn" id="closeSoundsModal">CLOSE</button>
+        </div>
+    </div>
+
+    <!-- ─── FOUL MODAL ─── -->
+    <div id="foulModal" class="foul-modal-overlay hidden">
+        <div class="foul-modal-box">
+            <div class="sounds-modal-title">RECORD FOUL</div>
+            <div class="foul-modal-option" id="foulP1Btn">
+                <span>PLAYER 1 FOUL</span>
+            </div>
+            <div class="foul-modal-option" id="foulP2Btn">
+                <span>PLAYER 2 FOUL</span>
+            </div>
+            <button class="btn-record-foul" id="recordFoulBtn" disabled>RECORD FOUL</button>
+            <button class="sounds-modal-close-btn" id="closeFoulModal">CANCEL</button>
+        </div>
+    </div>
+
+    <!-- ─── EMBEDDED JAVASCRIPT ─── -->
+    <script>
+        (function() {
+            'use strict';
+
+            // ─── DOM refs ───
+            const loginScreen = document.getElementById('loginScreen');
+            const scoreboard = document.getElementById('scoreboard');
+            const loginStage1 = document.getElementById('loginStage1');
+            const loginStage2 = document.getElementById('loginStage2');
+            const loginForm1 = document.getElementById('loginForm1');
+            const playerNameInput1 = document.getElementById('playerNameInput1');
+            const loginBtn1 = document.getElementById('loginBtn1');
+            const loginForm2 = document.getElementById('loginForm2');
+            const playerNameInput2 = document.getElementById('playerNameInput2');
+            const loginBtn2 = document.getElementById('loginBtn2');
+            const loginError = document.getElementById('loginError');
+            const playerNameP1 = document.getElementById('playerNameP1');
+            const playerNameP2 = document.getElementById('playerNameP2');
+            const remainingP1 = document.getElementById('remainingP1');
+            const remainingP2 = document.getElementById('remainingP2');
+            const goalsP1 = document.getElementById('goalsP1');
+            const goalsP2 = document.getElementById('goalsP2');
+            const foulsP1 = document.getElementById('foulsP1');
+            const foulsP2 = document.getElementById('foulsP2');
+            const gameStateLabel = document.getElementById('gameStateLabel');
+            const btnPlay = document.getElementById('btnPlay');
+            const btnReset = document.getElementById('btnReset');
+            const bestScoreName = document.getElementById('bestScoreName');
+            const bestScoreTouches = document.getElementById('bestScoreTouches');
+            const largeTimer = document.getElementById('largeTimer');
+            const winnerPopup = document.getElementById('winnerPopup');
+            const winnerText = document.getElementById('winnerText');
+            const wifiIcon = document.getElementById('wifiIcon');
+            const touchFlash = document.getElementById('touchFlash');
+            const btnSounds = document.getElementById('btnSounds');
+            const soundsModal = document.getElementById('soundsModal');
+            const toggleMusicBtn = document.getElementById('toggleMusicBtn');
+            const toggleSfxBtn = document.getElementById('toggleSfxBtn');
+            const closeSoundsModal = document.getElementById('closeSoundsModal');
+            const volumeSlider = document.getElementById('volumeSlider');
+            const volumeDisplay = document.getElementById('volumeDisplay');
+
+            // ─── NEW FOUL MODAL DOM refs ───
+            const btnFoul = document.getElementById('btnFoul');
+            const foulModal = document.getElementById('foulModal');
+            const foulP1Btn = document.getElementById('foulP1Btn');
+            const foulP2Btn = document.getElementById('foulP2Btn');
+            const recordFoulBtn = document.getElementById('recordFoulBtn');
+            const closeFoulModal = document.getElementById('closeFoulModal');
+
+            let ws = null;
+            let reconnectTimer = null;
+            let isConnected = false;
+            let player1Name = 'Player 1';
+            let player2Name = 'Player 2';
+            let gameState = { phase: 'idle', player1: { goals: 0, fouls: 0 }, player2: { goals: 0, fouls: 0 }, timer: 600, winner: null, matchEnded: false };
+            let lastWinnerText = '';
+            let audioCtx = null;
+
+            // ─── AUDIO FILES ───
+            const audioPaths = {
+                'login_music': '/music/music-login.mp3',
+                'bgm': '/music/music-game.mp3',
+                'goal': '/sfx/goal.mp3',
+                'foul': '/sfx/foul.mp3',
+                'match_end': '/sfx/match-ending.mp3'
+            };
+            const audioCache = {};
+
+            // State
+            let isMusicMuted = false;
+            let isSfxMuted = false;
+            let currentVolume = 0.75; // Default 75%
+            let isLoginMusicPlaying = false;
+            let isGameMusicPlaying = false;
+
+            // Foul Modal State
+            let selectedFoulPlayer = null;
+
+            // Load saved settings from localStorage
+            function loadAudioSettings() {
+                try {
+                    const savedVol = localStorage.getItem('crush_volume');
+                    if (savedVol !== null) currentVolume = parseFloat(savedVol);
+                    const savedMusic = localStorage.getItem('crush_music_muted');
+                    if (savedMusic !== null) isMusicMuted = savedMusic === 'true';
+                    const savedSfx = localStorage.getItem('crush_sfx_muted');
+                    if (savedSfx !== null) isSfxMuted = savedSfx === 'true';
+                } catch(e) {}
+                volumeSlider.value = Math.round(currentVolume * 100);
+                volumeDisplay.textContent = Math.round(currentVolume * 100) + '%';
+            }
+            function saveAudioSettings() {
+                try {
+                    localStorage.setItem('crush_volume', String(currentVolume));
+                    localStorage.setItem('crush_music_muted', String(isMusicMuted));
+                    localStorage.setItem('crush_sfx_muted', String(isSfxMuted));
+                } catch(e) {}
+            }
+
+            function preloadAudio() {
+                for (let key in audioPaths) {
+                    const audio = new Audio(audioPaths[key]);
+                    audio.preload = 'auto';
+                    audio.volume = currentVolume;
+                    if (key === 'login_music' || key === 'bgm') audio.loop = true;
+                    audioCache[key] = audio;
+                }
+                updateMuteUI();
+            }
+
+            // ─── FALLBACK OSCILLATOR ───
+            function ensureAudioContext() {
+                if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { return false; } }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return true;
+            }
+            function playFallbackTone(freq, duration) {
+                if (!ensureAudioContext() || isSfxMuted) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration/1000);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + duration/1000);
+            }
+
+            // ─── AUDIO PLAYBACK FUNCTIONS ───
+            function playSFX(key) {
+                if (isSfxMuted) return;
+                const audio = audioCache[key];
+                if (audio) {
+                    audio.currentTime = 0;
+                    audio.play().catch(e => {
+                        if (key === 'goal') playFallbackTone(523, 300);
+                        else if (key === 'foul') playFallbackTone(800, 150);
+                        else if (key === 'match_end') playFallbackTone(600, 400);
+                    });
+                } else {
+                    playFallbackTone(440, 100);
+                }
+            }
+
+            function playLoginMusic() {
+                if (isMusicMuted) return;
+                const audio = audioCache['login_music'];
+                if (audio && !isLoginMusicPlaying) {
+                    audio.volume = currentVolume;
+                    audio.play().catch(() => {});
+                    isLoginMusicPlaying = true;
+                }
+            }
+
+            function stopLoginMusic() {
+                const audio = audioCache['login_music'];
+                if (audio) {
+                    audio.pause();
+                    audio.currentTime = 0;
+                    isLoginMusicPlaying = false;
+                }
+            }
+
+            function playGameMusic() {
+                if (isMusicMuted) return;
+                const audio = audioCache['bgm'];
+                if (audio && !isGameMusicPlaying) {
+                    audio.volume = currentVolume;
+                    audio.play().catch(() => {});
+                    isGameMusicPlaying = true;
+                }
+            }
+
+            function stopGameMusic() {
+                const audio = audioCache['bgm'];
+                if (audio) {
+                    audio.pause();
+                    audio.currentTime = 0;
+                    isGameMusicPlaying = false;
+                }
+            }
+
+            function setAllVolumes(vol) {
+                currentVolume = vol;
+                for (let key in audioCache) {
+                    audioCache[key].volume = vol;
+                }
+                saveAudioSettings();
+                volumeDisplay.textContent = Math.round(vol * 100) + '%';
+            }
+
+            function updateMuteUI() {
+                // ─── FIX FOR MUSIC BUTTON ───
+                if (isMusicMuted) {
+                    toggleMusicBtn.textContent = 'UNMUTE';
+                    toggleMusicBtn.className = 'sounds-modal-toggle-btn unmuted';
+                    if (audioCache['login_music']) audioCache['login_music'].pause();
+                    if (audioCache['bgm']) audioCache['bgm'].pause();
+                } else {
+                    toggleMusicBtn.textContent = 'MUTE';
+                    toggleMusicBtn.className = 'sounds-modal-toggle-btn muted';
+                    if (isLoginMusicPlaying) {
+                        const audio = audioCache['login_music'];
+                        if (audio) { audio.volume = currentVolume; audio.play().catch(() => {}); }
+                    }
+                    if (isGameMusicPlaying) {
+                        const audio = audioCache['bgm'];
+                        if (audio) { audio.volume = currentVolume; audio.play().catch(() => {}); }
+                    }
+                }
+
+                // ─── FIX FOR SFX BUTTON ───
+                if (isSfxMuted) {
+                    toggleSfxBtn.textContent = 'UNMUTE';
+                    toggleSfxBtn.className = 'sounds-modal-toggle-btn unmuted';
+                } else {
+                    toggleSfxBtn.textContent = 'MUTE';
+                    toggleSfxBtn.className = 'sounds-modal-toggle-btn muted';
+                }
+            }
+
+            // ─── WEBSOCKET ───
+            function connectWebSocket() {
+                const url = 'ws://' + window.location.hostname + ':81/ws';
+                try { ws = new WebSocket(url); } catch(e) { scheduleReconnect(); return; }
+                ws.onopen = function() {
+                    isConnected = true;
+                    updateUI();
+                };
+                ws.onmessage = function(e) {
+                    try {
+                        const msg = JSON.parse(e.data);
+                        handleMessage(msg);
+                    } catch(err) {
+                        if (typeof e.data === 'string' && e.data.startsWith('Match ID,')) {
+                            downloadCSV(e.data);
+                        }
+                    }
+                };
+                ws.onclose = function() {
+                    isConnected = false;
+                    updateUI();
+                    scheduleReconnect();
+                };
+                ws.onerror = function(err) { };
+            }
+
+            function scheduleReconnect() {
+                if (reconnectTimer) clearTimeout(reconnectTimer);
+                reconnectTimer = setTimeout(() => { connectWebSocket(); }, 2000);
+            }
+
+            function send(obj) {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify(obj));
+                }
+            }
+
+            function downloadCSV(csv) {
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Crush_n_Die_Results.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+                playFallbackTone(440, 100);
+            }
+
+            // ─── MESSAGE HANDLER ───
+            function handleMessage(msg) {
+                // Handle Event Based Audio
+                if (msg.event) {
+                    switch (msg.event) {
+                        case 'goal': playSFX('goal'); break;
+                        case 'foul': playSFX('foul'); break;
+                        case 'match_start': playSFX('match_end'); break;
+                        case 'match_end': playSFX('match_end'); stopGameMusic(); break;
+                        case 'winner': 
+                            playSFX('match_end'); 
+                            let winMsg = '';
+                            if (msg.winner === 'draw') winMsg = 'DRAW';
+                            else if (msg.winner === '1') winMsg = player1Name + ' WON';
+                            else winMsg = player2Name + ' WON';
+                            if (winMsg !== lastWinnerText) {
+                                lastWinnerText = winMsg;
+                                winnerText.textContent = winMsg;
+                                winnerPopup.classList.remove('hidden');
+                                clearTimeout(window.winnerTimeout);
+                                window.winnerTimeout = setTimeout(() => { winnerPopup.classList.add('hidden'); }, 10000);
+                            } else {
+                                winnerPopup.classList.remove('hidden');
+                            }
+                            break;
+                        case 'countdown': playFallbackTone(1000, 100); break;
+                        case 'match_pause': stopGameMusic(); break;
+                        case 'match_resume': playGameMusic(); break;
+                        case 'reset': resetGameUI(); break;
+                        
+                        // ─── LOGIN FLOW ───
+                        case 'login_success':
+                            const player = msg.player; // '1' or '2'
+                            playFallbackTone(440, 100);
+                            if (player === '1') {
+                                loginStage1.classList.add('hidden');
+                                loginStage2.classList.remove('hidden');
+                                playerNameInput2.value = '';
+                                playerNameInput2.focus();
+                                loginBtn2.disabled = false;
+                            } else if (player === '2') {
+                                loginScreen.classList.add('hidden');
+                                scoreboard.classList.add('visible');
+                                document.body.classList.remove('bg-register');
+                                document.body.classList.add('bg-game');
+                                stopLoginMusic();
+                                playGameMusic();
+                                largeTimer.classList.remove('hidden');
+                                updateUI();
+                            }
+                            break;
+                        case 'players_ready':
+                            if (!scoreboard.classList.contains('visible')) {
+                                loginScreen.classList.add('hidden');
+                                scoreboard.classList.add('visible');
+                                document.body.classList.remove('bg-register');
+                                document.body.classList.add('bg-game');
+                                stopLoginMusic();
+                                playGameMusic();
+                                largeTimer.classList.remove('hidden');
+                                updateUI();
+                            }
+                            break;
+                        // ─── END LOGIN FLOW ───
+                        
+                        case 'penalty_start': playFallbackTone(880, 100); break;
+                        case 'download_complete': playFallbackTone(440, 100); break;
+                        default: console.log('Unhandled event:', msg.event);
+                    }
+                }
+
+                // Handle State Updates
+                if (msg.type === 'state') {
+                    const s = msg;
+                    if (s.player1) {
+                        player1Name = s.player1.name || player1Name;
+                        gameState.player1.goals = s.player1.goals || 0;
+                        gameState.player1.fouls = s.player1.fouls || 0;
+                    }
+                    if (s.player2) {
+                        player2Name = s.player2.name || player2Name;
+                        gameState.player2.goals = s.player2.goals || 0;
+                        gameState.player2.fouls = s.player2.fouls || 0;
+                    }
+
+                    // ─── FIX (Issue 2): Map ESP32 Integer Enum to Strings ───
+                    let rawPhase = (s.phase || '').toString();
+                    let normalizedPhase = 'idle'; // Default
+                    
+                    // Map ESP32 integer enum values to descriptive strings
+                    const phaseMap = {
+                        '0': 'idle',
+                        '1': 'registering',
+                        '2': 'ready',
+                        '3': 'countdown',
+                        '4': 'playing',
+                        '5': 'paused',
+                        '6': 'goal_scored',
+                        '7': 'game_over',
+                        '8': 'penalty_shootout'
+                    };
+
+                    if (phaseMap.hasOwnProperty(rawPhase)) {
+                        normalizedPhase = phaseMap[rawPhase];
+                    } else {
+                        // Fallback to old string normalization logic if ESP32 sends strings
+                        normalizedPhase = rawPhase.toLowerCase();
+                        if (normalizedPhase.startsWith('state_')) {
+                            normalizedPhase = normalizedPhase.replace('state_', '');
+                        }
+                    }
+                    gameState.phase = normalizedPhase;
+                    // ─── END FIX ───
+
+                    gameState.timer = s.timer || 0;
+                    gameState.winner = s.winner || null;
+                    gameState.matchEnded = s.matchEnded || false;
+                    updateUI();
+                }
+            }
+
+            // ─── UI UPDATE ───
+            function updateUI() {
+                const p1 = gameState.player1;
+                const p2 = gameState.player2;
+
+                playerNameP1.textContent = player1Name;
+                playerNameP2.textContent = player2Name;
+                remainingP1.textContent = Math.ceil(gameState.timer);
+                remainingP2.textContent = Math.ceil(gameState.timer);
+                goalsP1.textContent = p1.goals;
+                goalsP2.textContent = p2.goals;
+                foulsP1.textContent = p1.fouls;
+                foulsP2.textContent = p2.fouls;
+
+                remainingP1.classList.toggle('warning', gameState.timer <= 30 && gameState.timer > 0);
+                remainingP2.classList.toggle('warning', gameState.timer <= 30 && gameState.timer > 0);
+
+                largeTimer.textContent = Math.ceil(gameState.timer) > 0 ? Math.ceil(gameState.timer) : '0';
+
+                let label = 'READY';
+                if (gameState.phase === 'playing' || gameState.phase === 'goal_scored') label = 'PLAYING';
+                else if (gameState.phase === 'game_over') label = 'FINISHED';
+                else if (gameState.phase === 'countdown') label = 'COUNTDOWN';
+                else if (gameState.phase === 'penalty_shootout') label = 'PENALTIES';
+                else if (gameState.phase === 'paused') label = 'PAUSED';
+                gameStateLabel.textContent = label;
+
+                const isDone = gameState.phase === 'game_over' || gameState.phase === 'penalty_shootout';
+                const isPlaying = gameState.phase === 'playing' || gameState.phase === 'goal_scored';
+                const isPaused = gameState.phase === 'paused';
+                const canPlay = gameState.phase === 'ready' || gameState.phase === 'idle';
+
+                if (isDone) {
+                    btnPlay.innerHTML = '<img src="/download-icon.png" alt="Download" style="width:18px;height:18px;margin-right:8px;vertical-align:middle;"> DOWNLOAD RESULTS';
+                    btnPlay.disabled = false;
+                    btnPlay.classList.remove('pulse');
+                } else if (isPlaying) {
+                    btnPlay.textContent = 'PAUSE';
+                    btnPlay.disabled = false;
+                    btnPlay.classList.remove('pulse');
+                } else if (isPaused) {
+                    btnPlay.textContent = '▶ RESUME';
+                    btnPlay.disabled = false;
+                    btnPlay.classList.remove('pulse');
+                } else {
+                    btnPlay.disabled = !canPlay;
+                    btnPlay.textContent = '▶ PLAY';
+                    btnPlay.classList.toggle('pulse', !btnPlay.disabled && !isDone);
+                }
+
+                if (isDone || isPaused) {
+                    btnReset.classList.remove('hidden');
+                    btnReset.textContent = isPaused ? 'ABORT GAME' : 'Reset Game';
+                } else {
+                    btnReset.classList.add('hidden');
+                }
+
+                wifiIcon.src = isConnected ? '/wifi-connected.png' : '/wifi-disconnected.png';
+
+                if (gameState.winner && gameState.winner !== null) {
+                    bestScoreName.textContent = gameState.winner;
+                    bestScoreTouches.textContent = 'CHAMPION';
+                } else {
+                    bestScoreName.textContent = '—';
+                    bestScoreTouches.textContent = '';
+                }
+            }
+
+            function resetGameUI() {
+                gameState = { phase: 'idle', player1: {goals:0, fouls:0}, player2:{goals:0, fouls:0}, timer:600, winner:null, matchEnded:false };
+                player1Name = 'Player 1'; player2Name = 'Player 2';
+                
+                loginStage1.classList.remove('hidden');
+                loginStage2.classList.add('hidden');
+                playerNameInput1.value = '';
+                playerNameInput2.value = '';
+                loginError.classList.add('hidden');
+                loginBtn1.disabled = false;
+                loginBtn2.disabled = false;
+                
+                loginScreen.classList.remove('hidden');
+                scoreboard.classList.remove('visible');
+                winnerPopup.classList.add('hidden');
+                largeTimer.classList.add('hidden');
+                largeTimer.textContent = '10:00';
+                
+                document.body.classList.remove('bg-game');
+                document.body.classList.add('bg-register');
+                
+                stopGameMusic();
+                playLoginMusic();
+                updateUI();
+            }
+
+            // ─── FOUL MODAL LOGIC ───
+            function openFoulModal() {
+                selectedFoulPlayer = null;
+                foulP1Btn.className = 'foul-modal-option';
+                foulP2Btn.className = 'foul-modal-option';
+                recordFoulBtn.disabled = true;
+                foulModal.classList.remove('hidden');
+            }
+
+            function closeFoulModalHandler() {
+                foulModal.classList.add('hidden');
+            }
+
+            btnFoul.addEventListener('click', function() {
+                playFallbackTone(440, 100);
+                openFoulModal();
+            });
+
+            foulP1Btn.addEventListener('click', function() {
+                selectedFoulPlayer = 1;
+                foulP1Btn.className = 'foul-modal-option selected-p1';
+                foulP2Btn.className = 'foul-modal-option';
+                recordFoulBtn.disabled = false;
+            });
+
+            foulP2Btn.addEventListener('click', function() {
+                selectedFoulPlayer = 2;
+                foulP1Btn.className = 'foul-modal-option';
+                foulP2Btn.className = 'foul-modal-option selected-p2';
+                recordFoulBtn.disabled = false;
+            });
+
+            recordFoulBtn.addEventListener('click', function() {
+                if (selectedFoulPlayer === null) return;
+                
+                // Play foul sound immediately
+                playSFX('foul');
+                
+                // Send the command to the ESP32
+                if (selectedFoulPlayer === 1) {
+                    send({ type: 'FOUL_PLAYER_1' });
+                } else if (selectedFoulPlayer === 2) {
+                    send({ type: 'FOUL_PLAYER_2' });
+                }
+                
+                closeFoulModalHandler();
+            });
+
+            closeFoulModal.addEventListener('click', closeFoulModalHandler);
+            foulModal.addEventListener('click', function(e) {
+                if (e.target === foulModal) closeFoulModalHandler();
+            });
+
+            // ─── EVENT LISTENERS ───
+            loginForm1.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const name = playerNameInput1.value.trim();
+                if (!name) { loginError.textContent = 'Please enter Player 1 name'; loginError.classList.remove('hidden'); return; }
+                loginError.classList.add('hidden'); loginBtn1.disabled = true;
+                send({ type: 'login', playerName: name });
+                playFallbackTone(440, 100);
+            });
+
+            loginForm2.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const name = playerNameInput2.value.trim();
+                if (!name) { loginError.textContent = 'Please enter Player 2 name'; loginError.classList.remove('hidden'); return; }
+                loginError.classList.add('hidden'); loginBtn2.disabled = true;
+                send({ type: 'login', playerName: name });
+                playFallbackTone(440, 100);
+            });
+
+            btnPlay.addEventListener('click', function() {
+                if (btnPlay.disabled) return;
+                playFallbackTone(440, 100);
+                if (gameState.phase === 'game_over' || gameState.phase === 'penalty_shootout') {
+                    send({ type: 'DOWNLOAD_RESULTS' });
+                } else if (gameState.phase === 'playing' || gameState.phase === 'goal_scored') {
+                    send({ type: 'PAUSE_MATCH' });
+                } else if (gameState.phase === 'paused') {
+                    send({ type: 'RESUME_MATCH' });
+                } else {
+                    send({ type: 'PLAY_MATCH' });
+                }
+            });
+
+            btnReset.addEventListener('click', function() {
+                if (btnReset.classList.contains('hidden')) return;
+                playFallbackTone(440, 100);
+                send({ type: 'RESET_MATCH' });
+            });
+
+            btnSounds.addEventListener('click', function() { soundsModal.classList.remove('hidden'); playFallbackTone(440, 100); });
+            closeSoundsModal.addEventListener('click', function() { soundsModal.classList.add('hidden'); playFallbackTone(440, 100); });
+            soundsModal.addEventListener('click', function(e) { if (e.target === soundsModal) soundsModal.classList.add('hidden'); });
+
+            toggleMusicBtn.addEventListener('click', function() {
+                isMusicMuted = !isMusicMuted;
+                if (audioCache['login_music']) audioCache['login_music'].muted = isMusicMuted;
+                if (audioCache['bgm']) audioCache['bgm'].muted = isMusicMuted;
+                updateMuteUI();
+                saveAudioSettings();
+                playFallbackTone(440, 100);
+            });
+
+            toggleSfxBtn.addEventListener('click', function() {
+                isSfxMuted = !isSfxMuted;
+                saveAudioSettings();
+                updateMuteUI();
+                playFallbackTone(440, 100);
+            });
+
+            volumeSlider.addEventListener('input', function() {
+                const vol = parseInt(this.value) / 100;
+                setAllVolumes(vol);
+                playFallbackTone(440, 100);
+                saveAudioSettings();
+            });
+
+            // ─── INIT ───
+            loadAudioSettings();
+            preloadAudio();
+            connectWebSocket();
+            
+            document.body.classList.add('bg-register');
+            
+            // ─── FIX (Issue 1): Handle Autoplay Policy ───
+            function handleFirstInteraction() {
+                document.removeEventListener('click', handleFirstInteraction);
+                document.removeEventListener('touchstart', handleFirstInteraction);
+                ensureAudioContext();
+                if (!isLoginMusicPlaying) {
+                    playLoginMusic();
+                }
+            }
+            document.addEventListener('click', handleFirstInteraction);
+            document.addEventListener('touchstart', handleFirstInteraction);
+            // ─── END FIX ───
+
+            updateUI();
+            setTimeout(() => playerNameInput1.focus(), 300);
+        })();
+    </script>
+</body>
+</html>
