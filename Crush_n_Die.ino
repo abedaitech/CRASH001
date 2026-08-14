@@ -5,12 +5,10 @@
  * GPIO:
  *   - Sensor A (Goal A -> P2 Scores) : GPIO 34 (INPUT - external pull-up required)
  *   - Sensor B (Goal B -> P1 Scores) : GPIO 35 (INPUT - external pull-up required)
- *   - Onboard LED                     : GPIO 2 (Debug)
  */
 
 #include <WiFi.h>
-// --- REMOVED: #include <WebServer.h> ---
-#include <ESPAsyncWebServer.h>  // UPDATED: Asynchronous HTTP Server (Matches ABEDILOOP)
+#include <ESPAsyncWebServer.h>
 #include <WebSocketsServer.h>
 #include <ArduinoJson.h>
 #include <LittleFS.h>
@@ -20,7 +18,6 @@
 // --------------------------- PIN DEFINITIONS ---------------------------
 #define SENSOR_A_PIN 34
 #define SENSOR_B_PIN 35
-#define LED_PIN      2
 
 // --------------------------- GAME CONSTANTS ---------------------------
 const unsigned long MATCH_DURATION_MS = 10 * 60 * 1000UL; // 10 minutes
@@ -66,9 +63,8 @@ String winnerName = "";
 bool matchEnded = false;
 
 Preferences preferences;
-// --- UPDATED: WebServer to AsyncWebServer ---
 AsyncWebServer server(80);
-WebSocketsServer webSocket(81, "/ws"); // UPDATED: Path set to /ws to match ABEDILOOP
+WebSocketsServer webSocket(81, "/ws");
 
 // --------------------------- LITTLEFS & CSV HANDLING ---------------------------
 bool initLittleFS() {
@@ -105,7 +101,6 @@ void appendCSV(const String& line) {
   if (file) {
     file.println(line);
     file.close();
-    // Trim to max records
     File fileR = LittleFS.open(FILENAME_CSV, FILE_READ);
     if (fileR) {
       String content = fileR.readString();
@@ -179,7 +174,7 @@ void broadcastState() {
   webSocket.broadcastTXT(output);
 }
 
-// --------------------------- WEBSOCKET EVENT HANDLER (UNCHANGED LOGIC) ---------------------------
+// --------------------------- WEBSOCKET EVENT HANDLER ---------------------------
 void handleWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
   if (type == WStype_TEXT) {
     String message = String((char*)payload);
@@ -218,7 +213,7 @@ void handleWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t l
         broadcastState();
       } else if (gameState == STATE_PAUSED) {
         gameState = STATE_PLAYING;
-        matchStartTime += (millis() - gameOverStartTime); // adjust for pause
+        matchStartTime += (millis() - gameOverStartTime);
         broadcastEvent("match_resume");
         broadcastState();
       }
@@ -266,6 +261,12 @@ void handleWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t l
       } else {
         webSocket.sendTXT(num, "No CSV records found.");
       }
+    } 
+    // ─── NEW: START PENALTIES COMMAND ───
+    else if (msgType == "START_PENALTIES") {
+      if (gameState == STATE_GAME_OVER && winnerName == "DRAW") {
+        startPenaltyShootout();
+      }
     }
   }
 }
@@ -288,8 +289,8 @@ void resetGame() {
 
 void handleGoalDetection() {
   static unsigned long lastGoalTime = 0;
-  static bool sensorA_state = false;
-  static bool sensorB_state = false;
+  static bool sensorA_state = !digitalRead(SENSOR_A_PIN); 
+  static bool sensorB_state = !digitalRead(SENSOR_B_PIN);
   unsigned long now = millis();
 
   if (now - lastGoalTime < 1500) return; // Debounce
@@ -395,29 +396,24 @@ void setup() {
   
   pinMode(SENSOR_A_PIN, INPUT);
   pinMode(SENSOR_B_PIN, INPUT);
-  pinMode(LED_PIN, OUTPUT);
 
   if (!initLittleFS()) {
     Serial.println("LittleFS init failed!");
   }
 
   // SETTING UP THE ACCESS POINT
-  WiFi.softAP("Crush'nDie", "12345678");
+  WiFi.softAP("CRASH001", "12345678");
   Serial.print("AP IP address: ");
   Serial.println(WiFi.softAPIP());
 
-  // --- WEBSERVER HANDLERS (ADAPTED TO ABEDILOOP PATTERN) ---
+  // --- WEBSERVER HANDLERS ---
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *request){
     request->send(LittleFS, "/index.html", "text/html");
   });
-  
   server.serveStatic("/", LittleFS, "/");
-  
   server.onNotFound([](AsyncWebServerRequest *request){
     request->send(LittleFS, "/index.html", "text/html");
   });
-  // --- END WEB SERVER HANDLERS ---
-
   server.begin();
 
   webSocket.begin();
@@ -428,9 +424,6 @@ void setup() {
 
 void loop() {
   webSocket.loop();
-  
-  // AsyncWebServer does NOT require a `server.handleClient()` call in the loop. 
-  // The line below can be safely removed. However, we must keep `webSocket.loop()`.
 
   unsigned long now = millis();
 
@@ -500,12 +493,5 @@ void loop() {
     if (gameState == STATE_PLAYING || gameState == STATE_GOAL_SCORED || gameState == STATE_COUNTDOWN) {
       broadcastState();
     }
-  }
-
-  // Heartbeat LED
-  static unsigned long lastLedToggle = 0;
-  if (now - lastLedToggle >= 500) {
-    lastLedToggle = now;
-    digitalWrite(LED_PIN, !digitalRead(LED_PIN));
   }
 }
